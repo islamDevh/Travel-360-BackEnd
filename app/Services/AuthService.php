@@ -81,7 +81,7 @@ class AuthService
      */
     public function logout()
     {
-        JWTAuth::invalidate(JWTAuth::getToken());
+        return JWTAuth::invalidate(JWTAuth::getToken());
     }
 
     /**
@@ -151,6 +151,8 @@ class AuthService
             $user = User::where('phone', $data['phone'])->firstOrFail();
             app(OtpSupport::class)->send('sms', $user->phone);
         }
+
+        return ['user_id' => $user->id];
     }
 
     /**
@@ -159,8 +161,8 @@ class AuthService
     public function resetPassword(array $data)
     {
         $user = auth()->user();
-        $user->password = $data['password'];
-        $user->save();
+        $user->update(['password' => $data['password']]);
+        return true;
     }
 
     /**

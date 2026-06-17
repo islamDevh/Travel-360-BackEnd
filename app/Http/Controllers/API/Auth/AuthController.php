@@ -41,8 +41,8 @@ class AuthController extends BaseController
      */
     public function logout()
     {
-        $this->authService->logout();
-        return $this->successResponse(null);
+        $data = $this->authService->logout();
+        return $this->successResponse($data);
     }
 
     /**
@@ -95,8 +95,8 @@ class AuthController extends BaseController
      */
     public function resendOtp()
     {
-        $this->authService->resendOtp();
-        return $this->successResponse(null);
+        $data = $this->authService->resendOtp();
+        return $this->successResponse($data);
     }
 
     /**
@@ -104,8 +104,8 @@ class AuthController extends BaseController
      */
     public function forgotPassword(ForgotPasswordRequest $request)
     {
-        $this->authService->forgotPassword($request->validated());
-        return $this->successResponse(null);
+        $data = $this->authService->forgotPassword($request->validated());
+        return $this->successResponse($data);
     }
 
     /**
@@ -113,7 +113,7 @@ class AuthController extends BaseController
      */
     public function resetPassword(ResetPasswordRequest $request)
     {
-        $this->authService->resetPassword($request->validated());
-        return $this->successResponse(null);
+        $data = $this->authService->resetPassword($request->validated());
+        return $this->successResponse($data);
     }
 }
