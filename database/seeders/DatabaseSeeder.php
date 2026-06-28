@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
         ]);
         $this->call([
             AdminSeeder::class,
+            \Database\Seeders\ERP\ERPDatabaseSeeder::class,
         ]);
     }
 }
