@@ -19,7 +19,8 @@ class UserResource extends JsonResource
             'registered_by'     => $this->registered_by,
             'email'             => $this->email,
             'phone'             => $this->phone,
-            'image'             => $this->getFirstMediaUrl('avatar') ?: null,
+            'image'             => $this->getFirstMediaUrl('image') ?: null,
+            'is_verified'       => $this->isVerified(),
             'email_verified_at' => $this->email_verified_at,
             'phone_verified_at' => $this->phone_verified_at,
         ];

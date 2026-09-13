@@ -3,39 +3,22 @@
 namespace App\Http\Controllers\API\Payment;
 
 use App\Http\Controllers\API\BaseController;
+use App\Http\Requests\API\Payment\CreateRequest;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Paytabscom\Laravel_paytabs\Facades\Paypage;
 
 class PaymentController extends BaseController
 {
-    /**
-     * Create a new PayTabs payment page and return the payment URL.
-     */
-    public function createPayment(Request $request)
+    public function __construct(protected PaymentService $paymentService)
     {
-        $pay = Paypage::sendPaymentCode('creditcard, mada, stcpay, applepay, tamara, tabby')
-            ->sendTransaction('sale', 'ecom')
-            ->sendCustomerDetails(
-                $request->input('name'),
-                $request->input('email'),
-                $request->input('phone'),
-                $request->input('city'),
-                $request->input('city'),
-                $request->input('state'),
-                $request->input('country'),
-                null,
-                null
-            )
-            ->sendCart('Order_101', $request->input('amount'), 'Order Description')
-            ->sendHideShipping(true)
-            ->sendURLs(
-                route('payment.callback'),
-                route('payment.callback')
-            )
-            ->create_pay_page(null, null, null, null, null, null, null);
+    }
 
-        return $pay;
+    /**
+     * Create a new PayTap payment session and return the payment data.
+     */
+    public function create(CreateRequest $request)
+    {
+        return $this->paymentService->create($request->validated());
     }
 
     /**
@@ -43,10 +26,8 @@ class PaymentController extends BaseController
      */
     public function paymentCallback(Request $request)
     {
-        Log::channel('PayTabs')->info('Callback RAW: ' . $request->getContent());
-        Log::channel('PayTabs')->info('Callback ARRAY: ' . json_encode($request->all()));
-
-        return $this->successResponse($request->all());
+        $data = $this->paymentService->handlePaytabsCallback($request->all());
+        return $this->successResponse($data);
     }
 
     /**
@@ -54,8 +35,7 @@ class PaymentController extends BaseController
      */
     public function paymentReturn(Request $request)
     {
-        Log::channel('PayTabs')->info('Payment Return Data: ', $request->all());
-
-        return $this->successResponse($request->all());
+        $data = $this->paymentService->handlePaytabsReturn($request->all());
+        return $this->successResponse($data);
     }
 }

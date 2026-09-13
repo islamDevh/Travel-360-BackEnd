@@ -3,12 +3,12 @@
 namespace App\Filament\Resources\TouristGuides\Schemas;
 
 use App\Models\Language;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -17,90 +17,141 @@ class TouristGuideForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Basic Information')
+            Section::make('بيانات مقدم الطلب')
                 ->schema([
-                    TextInput::make('name')
-                        ->label('Name')
-                        ->maxLength(255)
-                        ->nullable(),
+                    Select::make('user_id')
+                        ->label('اختر مستخدم موجود (اختياري)')
+                        ->relationship('user', 'full_name', fn ($query) => $query->where('type', '!=', 'admin'))
+                        ->searchable()
+                        ->preload()
+                        ->live()
+                        ->columnSpanFull(),
 
-                    TextInput::make('phone')
-                        ->label('Phone Number')
-                        ->tel()
+                    TextInput::make('new_user_first_name')
+                        ->label('الاسم الأول (لمستخدم جديد)')
                         ->maxLength(255)
-                        ->nullable(),
+                        ->visible(fn (callable $get): bool => blank($get('user_id')))
+                        ->required(fn (callable $get): bool => blank($get('user_id'))),
 
-                    TextInput::make('email')
-                        ->label('Email Address')
+                    TextInput::make('new_user_last_name')
+                        ->label('اسم العائلة (لمستخدم جديد)')
+                        ->maxLength(255)
+                        ->visible(fn (callable $get): bool => blank($get('user_id')))
+                        ->required(fn (callable $get): bool => blank($get('user_id'))),
+
+                    TextInput::make('new_user_email')
+                        ->label('البريد الإلكتروني (لمستخدم جديد)')
                         ->email()
                         ->maxLength(255)
-                        ->nullable(),
+                        ->visible(fn (callable $get): bool => blank($get('user_id'))),
 
-                    FileUpload::make('profile_image')
-                        ->label('Profile Image')
+                    TextInput::make('new_user_password')
+                        ->label('كلمة المرور (لمستخدم جديد)')
+                        ->password()
+                        ->revealable()
+                        ->maxLength(255)
+                        ->visible(fn (callable $get): bool => blank($get('user_id')))
+                        ->required(fn (callable $get): bool => blank($get('user_id'))),
+
+                    TextInput::make('phone')
+                        ->label('الهاتف')
+                        ->required()
+                        ->maxLength(20),
+
+                    TextInput::make('address')
+                        ->label('العنوان')
+                        ->required()
+                        ->maxLength(255),
+
+                    Select::make('country_id')
+                        ->label('الدولة')
+                        ->relationship('country', 'name')
+                        ->searchable()
+                        ->preload()
+                        ->required(),
+
+                    Select::make('area_id')
+                        ->label('المنطقة')
+                        ->relationship('area', 'name')
+                        ->searchable()
+                        ->preload()
+                        ->required(),
+
+                    SpatieMediaLibraryFileUpload::make('image')
+                        ->label('الصورة الشخصية')
+                        ->collection('image')
                         ->image()
-                        ->directory('tourist-guides/profiles')
-                        ->nullable()
-                        ->maxSize(2048),
+                        ->downloadable()
+                        ->openable()
+                        ->required(fn (string $operation): bool => $operation === 'create'),
                 ])
                 ->columns(2),
 
-            Section::make('Experience & Skills')
+            Section::make('الخبرة')
                 ->schema([
-                    Textarea::make('experiences')
-                        ->label('Experiences')
-                        ->rows(4)
-                        ->nullable()
+                    Textarea::make('experience')
+                        ->label('الخبرات والشهادات')
+                        ->required()
                         ->columnSpanFull(),
 
-                      // Select::make('language_id')
-                      //     ->label('Language')
-                      //     ->searchable()
-                      //     ->nullable()
-                      //     ->preload(),
-
-                    TextInput::make('years_of_experience')
-                        ->label('Years of Experience')
+                    TextInput::make('years_experience')
+                        ->label('سنين الخبرة')
                         ->numeric()
                         ->minValue(0)
-                        ->maxValue(50)
-                        ->nullable(),
-                ])
-                ->columns(2),
+                        ->required(),
 
-            Section::make('Driving License')
-                ->schema([
-                    FileUpload::make('driving_license_image')
-                        ->label('Driving License Image')
-                        ->image()
-                        ->directory('tourist-guides/licenses')
-                        ->nullable()
-                        ->maxSize(2048),
+                    Select::make('langs')
+                        ->label('اللغات')
+                        ->multiple()
+                        ->options(Language::pluck('name', 'id'))
+                        ->required(),
 
-                    DatePicker::make('license_expiry_date')
-                        ->label('License Expiry Date')
-                        ->native(false)
-                        ->displayFormat('d/m/Y')
-                        ->nullable(),
-                ])
-                ->columns(2),
-
-            Section::make('Documents & Notes')
-                ->schema([
-                    FileUpload::make('cv')
-                        ->label('CV (PDF)')
+                    SpatieMediaLibraryFileUpload::make('cv')
+                        ->label('السيرة الذاتية (CV)')
+                        ->collection('cv')
                         ->acceptedFileTypes(['application/pdf'])
-                        ->directory('tourist-guides/cvs')
-                        ->nullable()
-                        ->maxSize(5120)
-                        ->helperText('Please upload PDF file only'),
+                        ->downloadable()
+                        ->openable()
+                        ->required(fn (string $operation): bool => $operation === 'create'),
+                ])
+                ->columns(2),
 
-                    Textarea::make('notes')
-                        ->label('Notes')
-                        ->rows(3)
-                        ->nullable()
-                        ->columnSpanFull(),
-                ]),
+            Section::make('السيارة ورخصة القيادة')
+                ->schema([
+                    Toggle::make('has_car')
+                        ->label('يمتلك سيارة')
+                        ->live()
+                        ->dehydrated(false)
+                        ->afterStateHydrated(fn (Toggle $component, $record) => $component->state($record ? filled($record->car_type) : false)),
+
+                    TextInput::make('car_type')
+                        ->label('نوع السيارة')
+                        ->maxLength(100)
+                        ->visible(fn (callable $get): bool => (bool) $get('has_car'))
+                        ->required(fn (callable $get): bool => (bool) $get('has_car')),
+
+                    TextInput::make('car_number')
+                        ->label('رقم لوحة السيارة')
+                        ->maxLength(50)
+                        ->visible(fn (callable $get): bool => (bool) $get('has_car'))
+                        ->required(fn (callable $get): bool => (bool) $get('has_car')),
+
+                    DatePicker::make('driving_license_expiry')
+                        ->label('تاريخ انتهاء الرخصة')
+                        ->native(false)
+                        ->visible(fn (callable $get): bool => (bool) $get('has_car'))
+                        ->required(fn (callable $get): bool => (bool) $get('has_car')),
+
+                    SpatieMediaLibraryFileUpload::make('driving_license')
+                        ->label('رخصة القيادة')
+                        ->collection('driving_license')
+                        ->image()
+                        ->downloadable()
+                        ->openable()
+                        ->visible(fn (callable $get): bool => (bool) $get('has_car'))
+                        ->required(fn (callable $get, string $operation): bool => $operation === 'create' && (bool) $get('has_car')),
+                ])
+                ->columns(2),
         ]);
     }
 }

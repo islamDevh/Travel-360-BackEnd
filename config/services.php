@@ -55,4 +55,16 @@ return [
         ],
     ],
 
+    'paytap' => [
+        'url'            => env('PAYTABS_URL', 'https://secure-egypt.paytabs.com'),
+        'key'            => env('paytabs_server_key', ''),
+        'merchant_email' => env('PAYTABS_MERCHANT_EMAIL', ''),
+        'currency'       => env('PAYTABS_CURRENCY', 'EGP'),
+        'language'       => env('PAYTABS_LANGUAGE', 'en'),
+        'profile_id'     => env('paytabs_profile_id', ''),
+        'region'         => env('paytabs_region', 'EGY'),
+        'return_url'     => env('PAYTABS_RETURN_URL', ''),
+        'callback_url'   => env('PAYTABS_CALLBACK_URL', config('app.url') . '/webhook/paytap'),
+    ],
+
 ];

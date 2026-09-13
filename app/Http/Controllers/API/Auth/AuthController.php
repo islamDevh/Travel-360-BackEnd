@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\API\Auth;
 
 use App\Http\Controllers\API\BaseController;
-use App\Http\Requests\API\ChangePasswordRequest;
-use App\Http\Requests\API\ForgotPasswordRequest;
-use App\Http\Requests\API\LoginUserRequest;
-use App\Http\Requests\API\RegisterUserRequest;
-use App\Http\Requests\API\ResetPasswordRequest;
-use App\Http\Requests\API\UpdateProfileRequest;
-use App\Http\Requests\API\VerifyOtpRequest;
+use App\Http\Requests\API\Auth\ChangePasswordRequest;
+use App\Http\Requests\API\Auth\ForgotPasswordRequest;
+use App\Http\Requests\API\Auth\LoginUserRequest;
+use App\Http\Requests\API\Auth\RefreshTokenRequest;
+use App\Http\Requests\API\Auth\RegisterRequest;
+use App\Http\Requests\API\Auth\ResendOtpRequest;
+use App\Http\Requests\API\Auth\ResetPasswordRequest;
+use App\Http\Requests\API\Auth\UpdateProfileRequest;
+use App\Http\Requests\API\Auth\VerifyOtpRequest;
+use App\Http\Requests\API\User\UpdateUserSettingsRequest;
 use App\Services\AuthService;
 
 class AuthController extends BaseController
@@ -21,19 +24,24 @@ class AuthController extends BaseController
     /**
      * Register a new user.
      */
-    public function register(RegisterUserRequest $request)
+    public function register(RegisterRequest $request)
     {
         $data = $this->authService->register($request->validated());
-        return $this->successResponse($data);
+
+        $message = $request->validated('registered_by') === 'email'
+            ? __('auth.register_verify_email')
+            : __('auth.register_verify_phone');
+
+        return $this->successResponse($data, $message);
     }
 
     /**
-     * Authenticate a user and return a JWT token.
+     * Authenticate a user and return an access/refresh token pair.
      */
     public function login(LoginUserRequest $request)
     {
         $data = $this->authService->login($request->validated());
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('auth.login_success'));
     }
 
     /**
@@ -42,16 +50,16 @@ class AuthController extends BaseController
     public function logout()
     {
         $data = $this->authService->logout();
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('auth.logout_success'));
     }
 
     /**
-     * Refresh the current JWT token and return a new one.
+     * Exchange a refresh token for a new access/refresh token pair.
      */
-    public function refresh()
+    public function refreshToken(RefreshTokenRequest $request)
     {
-        $data = $this->authService->refresh();
-        return $this->successResponse($data);
+        $data = $this->authService->refreshToken($request->validated());
+        return $this->successResponse($data, __('auth.token_refreshed'));
     }
 
     /**
@@ -69,7 +77,7 @@ class AuthController extends BaseController
     public function updateProfile(UpdateProfileRequest $request)
     {
         $data = $this->authService->updateProfile($request->validated());
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('main.update'));
     }
 
     /**
@@ -78,7 +86,7 @@ class AuthController extends BaseController
     public function changePassword(ChangePasswordRequest $request)
     {
         $data = $this->authService->changePassword($request->validated());
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('main.update'));
     }
 
     /**
@@ -87,16 +95,16 @@ class AuthController extends BaseController
     public function verifyOtp(VerifyOtpRequest $request)
     {
         $data = $this->authService->verifyOtp($request->validated());
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('auth.otp_verified'));
     }
 
     /**
      * Resend a verification OTP to an unverified user.
      */
-    public function resendOtp()
+    public function resendOtp(ResendOtpRequest $request)
     {
-        $data = $this->authService->resendOtp();
-        return $this->successResponse($data);
+        $data = $this->authService->resendOtp($request->validated());
+        return $this->successResponse($data, __('auth.otp_resent'));
     }
 
     /**
@@ -105,7 +113,7 @@ class AuthController extends BaseController
     public function forgotPassword(ForgotPasswordRequest $request)
     {
         $data = $this->authService->forgotPassword($request->validated());
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('auth.password_reset_sent'));
     }
 
     /**
@@ -114,6 +122,24 @@ class AuthController extends BaseController
     public function resetPassword(ResetPasswordRequest $request)
     {
         $data = $this->authService->resetPassword($request->validated());
-        return $this->successResponse($data);
+        return $this->successResponse($data, __('auth.password_reset_success'));
+    }
+
+    /**
+     * Return the authenticated user's preferences.
+     */
+    public function listSettings()
+    {
+        $data = $this->authService->listSettings();
+        return $this->successResponse($data, __('main.show'));
+    }
+
+    /**
+     * Create or update the authenticated user's preferences.
+     */
+    public function updateSettings(UpdateUserSettingsRequest $request)
+    {
+        $data = $this->authService->updateSettings($request->validated());
+        return $this->successResponse($data, __('main.update'));
     }
 }

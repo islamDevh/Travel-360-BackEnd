@@ -11,31 +11,42 @@ class GuideApp extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia;
 
+    /**
+     * mass assignable attributes
+     */
     protected $fillable = [
         'user_id',
         'phone',
+        'address',
         'experience',
         'years_experience',
-        'lang',
-        'has_car',
+        'langs',
         'car_type',
         'driving_license_expiry',
         'car_number',
-        'country',
-        'area',
+        'country_id',
+        'area_id',
         'status',
-        'rejected_reason',
+        'comment',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
+    /**
+     * attribute casts
+     */
     protected function casts(): array
     {
         return [
-            'lang'                   => 'array',
-            'has_car'                => 'boolean',
+            'langs'                  => 'array',
             'driving_license_expiry' => 'date',
+            'reviewed_at'            => 'datetime',
         ];
     }
 
+    /**
+     * register the media collections used by the guide application
+     */
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('image')->singleFile();
@@ -43,8 +54,35 @@ class GuideApp extends Model implements HasMedia
         $this->addMediaCollection('driving_license')->singleFile();
     }
 
+    /**
+     * the user who submitted this application
+     */
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * the country selected in this application
+     */
+    public function country()
+    {
+        return $this->belongsTo(Country::class);
+    }
+
+    /**
+     * the Saudi area selected in this application
+     */
+    public function area()
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    /**
+     * the admin who approved/rejected this application
+     */
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

@@ -2,8 +2,13 @@
 
 namespace App\Filament\Resources\TouristGuides\Tables;
 
-use Filament\Tables\Columns\ImageColumn;
+use App\Models\Language;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,59 +17,87 @@ class TouristGuidesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'country', 'area']))
             ->columns([
-                ImageColumn::make('profile_image')
-                    ->label('Profile Image')
-                    ->circular()
-                    ->defaultImageUrl(url('/images/default-avatar.png')),
-
-                TextColumn::make('name')
-                    ->label('Name')
+                TextColumn::make('user.full_name')
+                    ->label('الاسم')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('phone')
-                    ->label('Phone')
+                    ->label('الهاتف')
                     ->searchable(),
 
-                TextColumn::make('email')
-                    ->label('Email')
-                    ->searchable()
-                    ->copyable(),
+                TextColumn::make('country.name')
+                    ->label('الدولة')
+                    ->searchable(),
 
-                TextColumn::make('language.name')
-                    ->label('Language')
-                    ->badge()
+                TextColumn::make('area.name')
+                    ->label('المنطقة')
+                    ->searchable(),
+
+                TextColumn::make('years_experience')
+                    ->label('سنين الخبرة')
+                    ->numeric(locale: 'en')
                     ->sortable(),
 
-                TextColumn::make('years_of_experience')
-                    ->label('Years of Experience')
-                    ->numeric()
-                    ->sortable()
-                    ->suffix(' years'),
-
-                TextColumn::make('license_expiry_date')
-                    ->label('License Expiry Date')
+                TextColumn::make('driving_license_expiry')
+                    ->label('تاريخ انتهاء الرخصة')
                     ->date('d/m/Y')
                     ->sortable()
-                    ->color(fn($state) => $state && $state->isPast() ? 'danger' : 'success'),
+                    ->color(fn ($state) => $state && $state->isPast() ? 'danger' : 'success'),
 
                 TextColumn::make('created_at')
-                    ->label('Created At')
+                    ->label('تاريخ الإضافة')
                     ->dateTime('d/m/Y h:i A')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-
             ->filters([
-                  // SelectFilter::make('language_id')
-                  //     ->label('Language')
-                  //     ->relationship('language', 'name')
-                  //     ->preload(),
-            ])
+                SelectFilter::make('country_id')
+                    ->label('الدولة')
+                    ->relationship('country', 'name')
+                    ->searchable()
+                    ->preload(),
 
-            ->emptyStateHeading('No Tourist Guides Found')
-            ->emptyStateDescription('Start by creating the first tourist guide')
+                SelectFilter::make('area_id')
+                    ->label('المنطقة')
+                    ->relationship('area', 'name')
+                    ->searchable()
+                    ->preload(),
+
+                SelectFilter::make('lang_id')
+                    ->label('اللغة')
+                    ->options(fn () => Language::pluck('name', 'id'))
+                    ->searchable()
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['value'] ?? null,
+                        fn (Builder $query, $value): Builder => $query->whereJsonContains('langs', (string) $value),
+                    )),
+
+                Filter::make('years_experience')
+                    ->label('سنين الخبرة (على الأقل)')
+                    ->schema([
+                        TextInput::make('min_years_experience')
+                            ->label('سنين الخبرة (على الأقل)')
+                            ->numeric(),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['min_years_experience'] ?? null,
+                        fn (Builder $query, $value): Builder => $query->where('years_experience', '>=', $value),
+                    )),
+
+                Filter::make('driving_license_expired')
+                    ->label('رخصة القيادة منتهية')
+                    ->query(fn (Builder $query): Builder => $query->whereNotNull('driving_license_expiry')->where('driving_license_expiry', '<', now())),
+            ])
+            ->recordActions([
+                EditAction::make()->label('تعديل'),
+                DeleteAction::make()->label('حذف'),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->emptyStateHeading('لا يوجد مرشدون سياحيون')
+            ->emptyStateDescription('ابدأ بإضافة أول مرشد سياحي')
             ->emptyStateIcon('heroicon-o-user-group');
     }
 }

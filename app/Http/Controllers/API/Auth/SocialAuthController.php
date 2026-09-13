@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\API\Auth;
 
 use App\Http\Controllers\API\BaseController;
-use App\Services\SocialAuthService;
+use App\Integrations\SocialAuthIntegration;
 use Illuminate\Http\Request;
 
 class SocialAuthController extends BaseController
 {
-    public function __construct(protected SocialAuthService $socialAuthService)
+    public function __construct(protected SocialAuthIntegration $socialAuthService)
     {
     }
 
@@ -17,9 +17,13 @@ class SocialAuthController extends BaseController
      */
     public function socialLogin(Request $request, string $provider)
     {
-        $request->validate(['token' => 'required|string']);
+        $data = $request->validate([
+            'token'       => 'required|string',
+            'fcm_token'   => 'required|string',
+            'device_type' => 'required|string|in:android,ios',
+        ]);
 
-        $data = $this->socialAuthService->socialLogin($request->token, $provider);
-        return $this->successResponse($data);
+        $result = $this->socialAuthService->socialLogin($data['token'], $provider, $data['fcm_token'], $data['device_type']);
+        return $this->successResponse($result);
     }
 }

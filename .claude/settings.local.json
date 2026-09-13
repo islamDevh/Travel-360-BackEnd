@@ -3,7 +3,8 @@
     "allow": [
       "Bash(composer dump-autoload *)",
       "Bash(php artisan *)",
-      "Bash(composer show *)"
+      "Bash(composer show *)",
+      "Bash(php -l app/Http/Controllers/API/GuideApp/GuideAppController.php)"
     ]
   }
 }

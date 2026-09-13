@@ -12,29 +12,11 @@ class LookupController extends BaseController
     }
 
     /**
-     * Return the list of available languages for multi-select.
+     * Return the requested lookup type (languages, countries, saudi-areas).
      */
-    public function languages()
+    public function index(string $type)
     {
-        $data = $this->lookupService->languages();
-        return $this->successResponse($data);
-    }
-
-    /**
-     * Return the list of countries.
-     */
-    public function countries()
-    {
-        $data = $this->lookupService->countries();
-        return $this->successResponse($data);
-    }
-
-    /**
-     * Return all Saudi Arabia regions with their cities.
-     */
-    public function saudiAreas()
-    {
-        $data = $this->lookupService->saudiAreas();
-        return $this->successResponse($data);
+        $data = $this->lookupService->get($type);
+        return $this->successResponse($data, __('main.list'));
     }
 }
